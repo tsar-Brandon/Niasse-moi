@@ -1,254 +1,292 @@
 "use client";
 
-import React, { useState } from "react";
-import { Heart, X, MessageCircle, MapPin, ShieldCheck, Crown, Send, User } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
-const PROFILES = [
+const PROFILS_DEMO = [
   {
     id: 1,
-    name: "Clarisse",
-    age: 24,
-    city: "Douala",
+    nom: "Aïcha, 24",
+    ville: "Douala",
     quartier: "Bonapriso",
-    bio: "Entrepreneure dans la mode. J'aime les sorties au bord de l'eau et les discussions sincères.",
-    verified: true,
-    vip: true,
-    color: "from-rose-500 to-orange-400",
-    interests: ["Mode", "Voyages", "Cuisine"],
+    bio: "Passionnée de musique afrobeat, cuisine et voyages.",
+    interets: ["Afrobeat", "Cuisine", "Voyage"],
+    avatar: "👩🏾‍🦱",
   },
   {
     id: 2,
-    name: "Mireille",
-    age: 26,
-    city: "Yaoundé",
+    nom: "Kévin, 27",
+    ville: "Yaoundé",
     quartier: "Bastos",
-    bio: "Ingénieure logiciel. À la recherche d'une relation sérieuse basée sur le respect et l'ambition.",
-    verified: true,
-    vip: false,
-    color: "from-purple-600 to-pink-500",
-    interests: ["Tech", "Lecture", "Sport"],
+    bio: "Développeur web, fan de football et de sorties entre amis.",
+    interets: ["Tech", "Football", "Cinéma"],
+    avatar: "👨🏾‍💻",
   },
   {
     id: 3,
-    name: "Sandra",
-    age: 23,
-    city: "Kribi",
-    quartier: "Centre",
-    bio: "Amoureuse de la plage et de la musique acoustique. Viens découvrir les chutes de la Lobé !",
-    verified: true,
-    vip: true,
-    color: "from-amber-500 to-rose-500",
-    interests: ["Plage", "Musique", "Photographie"],
+    nom: "Carole, 25",
+    ville: "Douala",
+    quartier: "Akwa",
+    bio: "Entrepreneure dans la mode. Toujours partante pour un bon café.",
+    interets: ["Mode", "Café", "Photographie"],
+    avatar: "👩🏾",
   },
   {
     id: 4,
-    name: "Priscille",
-    age: 27,
-    city: "Bafoussam",
-    quartier: "Tamdja",
-    bio: "Pharmacienne. Calme, posée et toujours prête pour un bon restaurant le week-end.",
-    verified: false,
-    vip: false,
-    color: "from-emerald-500 to-teal-600",
-    interests: ["Gastronomie", "Cinéma", "Nature"],
+    nom: "Boris, 29",
+    ville: "Yaoundé",
+    quartier: "Mvog-Mbi",
+    bio: "Ingénieur civil, amateur de randonnée et de lecture.",
+    interets: ["Randonnée", "Lecture", "Sport"],
+    avatar: "🧔🏾",
   },
   {
     id: 5,
-    name: "Naomie",
-    age: 25,
-    city: "Douala",
-    quartier: "Akwa",
-    bio: "Marketing digital. Passionnée de danse et d'art contemporain.",
-    verified: true,
-    vip: false,
-    color: "from-indigo-500 to-rose-500",
-    interests: ["Danse", "Art", "Business"],
+    nom: "Nadine, 23",
+    ville: "Bafoussam",
+    quartier: "Tamdja",
+    bio: "Étudiante en droit, calme, sérieuse et souriante.",
+    interets: ["Droit", "Musique", "Danse"],
+    avatar: "👧🏾",
+  },
+  {
+    id: 6,
+    nom: "Stéphane, 28",
+    ville: "Kribi",
+    quartier: "Centre",
+    bio: "Amoureux de la plage, de la nature et des grillades.",
+    interets: ["Plage", "Cuisine", "Nature"],
+    avatar: "🧑🏾‍🦱",
   },
 ];
 
-export default function DatingApp() {
-  const [selectedCity, setSelectedCity] = useState("Toutes");
-  const [likedIds, setLikedIds] = useState([]);
-  const [passedIds, setPassedIds] = useState([]);
-  const [activeTab, setActiveTab] = useState("discover");
-  const [chatTarget, setChatTarget] = useState(null);
+export default function Home() {
+  const [onglet, setOnglet] = useState("decouvrir");
+  const [villeFiltre, setVilleFiltre] = useState("Toutes");
+  const [recherche, setRecherche] = useState("");
+  const [likes, setLikes] = useState([]);
+  const [passes, setPasses] = useState([]);
   const [messages, setMessages] = useState({});
-  const [inputMsg, setInputMsg] = useState("");
+  const [profilActifId, setProfilActifId] = useState(null);
+  const [texteMessage, setTexteMessage] = useState("");
+  const [nouveauMatch, setNouveauMatch] = useState(null);
 
-  const cities = ["Toutes", "Douala", "Yaoundé", "Kribi", "Bafoussam"];
+  useEffect(() => {
+    try {
+      const savedLikes = localStorage.getItem("kmerlove_likes");
+      const savedMessages = localStorage.getItem("kmerlove_messages");
+      if (savedLikes) setLikes(JSON.parse(savedLikes));
+      if (savedMessages) setMessages(JSON.parse(savedMessages));
+    } catch {}
+  }, []);
 
-  const visibleProfiles = PROFILES.filter((p) => {
-    const cityMatch = selectedCity === "Toutes" || p.city === selectedCity;
-    const notInteracted = !likedIds.includes(p.id) && !passedIds.includes(p.id);
-    return cityMatch && notInteracted;
-  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("kmerlove_likes", JSON.stringify(likes));
+    } catch {}
+  }, [likes]);
 
-  const matchedProfiles = PROFILES.filter((p) => likedIds.includes(p.id));
+  useEffect(() => {
+    try {
+      localStorage.setItem("kmerlove_messages", JSON.stringify(messages));
+    } catch {}
+  }, [messages]);
 
-  const handleLike = (id) => {
-    setLikedIds((prev) => [...prev, id]);
-  };
-
-  const handlePass = (id) => {
-    setPassedIds((prev) => [...prev, id]);
-  };
-
-  const handleSendMessage = (e) => {
-    e.preventDefault();
-    if (!inputMsg.trim() || !chatTarget) return;
-
-    const currentMsgs = messages[chatTarget.id] || [];
-    setMessages({
-      ...messages,
-      [chatTarget.id]: [
-        ...currentMsgs,
-        { sender: "me", text: inputMsg, time: "À l'instant" },
-      ],
+  const profilsDisponibles = useMemo(() => {
+    return PROFILS_DEMO.filter((p) => {
+      if (likes.includes(p.id) || passes.includes(p.id)) return false;
+      const matchVille = villeFiltre === "Toutes" || p.ville === villeFiltre;
+      const matchTexte =
+        p.nom.toLowerCase().includes(recherche.toLowerCase()) ||
+        p.bio.toLowerCase().includes(recherche.toLowerCase());
+      return matchVille && matchTexte;
     });
-    setInputMsg("");
+  }, [likes, passes, villeFiltre, recherche]);
+
+  const matchedProfiles = useMemo(() => {
+    return PROFILS_DEMO.filter((p) => likes.includes(p.id));
+  }, [likes]);
+
+  const profilCourant = profilsDisponibles[0] || null;
+  const profilDiscussion =
+    matchedProfiles.find((p) => p.id === profilActifId) ||
+    matchedProfiles[0] ||
+    null;
+
+  const aimerProfil = (profil) => {
+    if (!likes.includes(profil.id)) {
+      setLikes((prev) => [...prev, profil.id]);
+      setNouveauMatch(profil);
+      setProfilActifId(profil.id);
+    }
+  };
+
+  const passerProfil = (id) => {
+    setPasses((prev) => [...prev, id]);
+  };
+
+  const envoyerMessage = (e) => {
+    e.preventDefault();
+    if (!profilDiscussion || !texteMessage.trim()) return;
+
+    const nouveau = {
+      id: Date.now(),
+      auteur: "moi",
+      texte: texteMessage.trim(),
+      heure: new Date().toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
+
+    setMessages((prev) => ({
+      ...prev,
+      [profilDiscussion.id]: [...(prev[profilDiscussion.id] || []), nouveau],
+    }));
+    setTexteMessage("");
+  };
+
+  const reinitialiser = () => {
+    setLikes([]);
+    setPasses([]);
+    setNouveauMatch(null);
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex justify-center">
-      <div className="w-full max-w-md bg-white min-h-screen shadow-xl flex flex-col justify-between relative">
-        
-        {/* Header */}
-        <header className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
+    <div className="min-h-screen bg-gradient-to-b from-rose-50 via-white to-pink-50 text-slate-900">
+      <header className="sticky top-0 z-20 border-b border-rose-100 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <div className="bg-rose-600 p-2 rounded-xl text-white">
-              <Heart className="w-5 h-5 fill-current" />
+            <span className="text-2xl">💖</span>
+            <div>
+              <h1 className="text-lg font-extrabold tracking-tight text-rose-600">
+                KmerLove
+              </h1>
+              <p className="text-[11px] text-slate-500">
+                Rencontres au Cameroun
+              </p>
             </div>
-            <span className="font-bold text-xl tracking-tight text-slate-900">
-              Niasse<span className="text-rose-600">-moi</span>
-            </span>
           </div>
-          <button
-            onClick={() => setActiveTab("vip")}
-            className="flex items-center gap-1.5 bg-amber-100 text-amber-800 px-3 py-1.5 rounded-full text-xs font-semibold hover:bg-amber-200 transition"
-          >
-            <Crown className="w-4 h-4 text-amber-600" />
-            Pass VIP
-          </button>
-        </header>
 
-        {/* Contenu Principal */}
-        <main className="flex-1 p-4 overflow-y-auto">
-          {activeTab === "discover" && (
-            <div className="space-y-4">
-              <div className="flex gap-2 overflow-x-auto pb-2">
-                {cities.map((city) => (
-                  <button
-                    key={city}
-                    onClick={() => setSelectedCity(city)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
-                      selectedCity === city
-                        ? "bg-rose-600 text-white shadow-sm"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}
-                  >
-                    {city}
-                  </button>
-                ))}
-              </div>
+          <nav className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setOnglet("decouvrir")}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                onglet === "decouvrir"
+                  ? "bg-rose-600 text-white"
+                  : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+              }`}
+            >
+              Découvrir
+            </button>
+            <button
+              type="button"
+              onClick={() => setOnglet("matchs")}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                onglet === "matchs"
+                  ? "bg-rose-600 text-white"
+                  : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+              }`}
+            >
+              Matchs ({matchedProfiles.length})
+            </button>
+          </nav>
+        </div>
+      </header>
 
-              {visibleProfiles.length > 0 ? (
-                <div className="relative rounded-3xl overflow-hidden shadow-lg border border-slate-100 bg-white">
-                  <div
-                    className={`h-80 bg-gradient-to-br ${visibleProfiles[0].color} flex flex-col justify-between p-5 text-white relative`}
-                  >
-                    <div className="flex justify-between items-start">
-                      {visibleProfiles[0].verified && (
-                        <span className="bg-black/30 backdrop-blur-md px-3 py-1 rounded-full text-xs flex items-center gap-1 font-medium">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                          Profil vérifié
-                        </span>
-                      )}
-                      {visibleProfiles[0].vip && (
-                        <span className="bg-amber-500 text-white px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1">
-                          <Crown className="w-3 h-3" /> VIP
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="my-auto mx-auto bg-white/20 backdrop-blur-sm p-6 rounded-full">
-                      <User className="w-16 h-16 text-white" />
-                    </div>
-
-                    <div>
-                      <h2 className="text-2xl font-bold">
-                        {visibleProfiles[0].name}, {visibleProfiles[0].age}
-                      </h2>
-                      <p className="text-sm text-white/90 flex items-center gap-1 mt-0.5">
-                        <MapPin className="w-4 h-4" />
-                        {visibleProfiles[0].quartier}, {visibleProfiles[0].city}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="p-5 space-y-4">
-                    <p className="text-slate-600 text-sm leading-relaxed">
-                      {visibleProfiles[0].bio}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {visibleProfiles[0].interests.map((tag) => (
-                        <span
-                          key={tag}
-                          className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-medium"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="flex justify-center gap-6 pt-2">
-                      <button
-                        onClick={() => handlePass(visibleProfiles[0].id)}
-                        className="w-14 h-14 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 hover:text-slate-700 transition shadow-sm"
-                        aria-label="Passer"
-                      >
-                        <X className="w-7 h-7" />
-                      </button>
-                      <button
-                        onClick={() => handleLike(visibleProfiles[0].id)}
-                        className="w-14 h-14 rounded-full bg-rose-600 text-white flex items-center justify-center hover:bg-rose-700 transition shadow-md shadow-rose-200"
-                        aria-label="Aimer"
-                      >
-                        <Heart className="w-7 h-7 fill-current" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-16 px-4 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
-                  <p className="text-slate-600 font-medium">
-                    Plus aucun profil disponible pour cette sélection.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setPassedIds([]);
-                      setSelectedCity("Toutes");
-                    }}
-                    className="mt-4 bg-rose-600 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-rose-700 transition"
-                  >
-                    Réinitialiser les profils
-                  </button>
-                </div>
-              )}
+      {nouveauMatch && (
+        <div className="mx-auto mt-4 max-w-md px-4">
+          <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-600 p-4 text-white shadow-lg">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-rose-100">
+                C&apos;est un Match !
+              </p>
+              <p className="text-sm font-bold">
+                Vous avez matché avec {nouveauMatch.nom}
+              </p>
             </div>
-          )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOnglet("matchs");
+                  setNouveauMatch(null);
+                }}
+                className="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-rose-600"
+              >
+                Écrire
+              </button>
+              <button
+                type="button"
+                onClick={() => setNouveauMatch(null)}
+                className="rounded-xl bg-rose-700 px-2.5 py-1.5 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-          {/* Onglet Matchs & Messagerie */}
-          {activeTab === "matches" && !chatTarget && (
-            <div className="space-y-4">
-              <h2 className="font-bold text-lg text-slate-800">
-                Vos coups de cœur ({matchedProfiles.length})
-              </h2>
-              {matchedProfiles.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-10">
-                  Vous n'avez pas encore liké de profil. Retournez sur Découvrir !
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {matchedProfiles.map((profile) => (
-                    <div
-                      key={profile.id}
+      <main className="mx-auto max-w-4xl px-4 py-6">
+        {onglet === "decouvrir" ? (
+          <div className="mx-auto max-w-md space-y-4">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Rechercher un prénom ou centre d'intérêt..."
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-rose-500"
+              />
+              <select
+                value={villeFiltre}
+                onChange={(e) => setVilleFiltre(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-500"
+              >
+                <option value="Toutes">Toutes</option>
+                <option value="Douala">Douala</option>
+                <option value="Yaoundé">Yaoundé</option>
+                <option value="Bafoussam">Bafoussam</option>
+                <option value="Kribi">Kribi</option>
+              </select>
+            </div>
+
+            {profilCourant ? (
+              <div className="overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-xl">
+                <div className="flex h-64 flex-col items-center justify-center bg-gradient-to-br from-rose-500 via-pink-500 to-amber-400 text-white">
+                  <span className="text-7xl">{profilCourant.avatar}</span>
+                  <span className="mt-3 rounded-full bg-black/20 px-3 py-1 text-xs font-medium">
+                    📍 {profilCourant.ville} • {profilCourant.quartier}
+                  </span>
+                </div>
+
+                <div className="p-6">
+                  <h2 className="text-2xl font-extrabold text-slate-900">
+                    {profilCourant.nom}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {profilCourant.bio}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {profilCourant.interets.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="mt-6 grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => passerProfil(profilCourant.id)}
+                      className="rounded-2xl border border-slate-200 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                    >
+                      ✕ Passer
+                    </button>
+                    <button
+                      type="button"
